@@ -1,38 +1,113 @@
 
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import Event, Booking
 
 
+def event_to_dict(event):
+    return {
+        "id": event.id,
+        "event_code": event.event_code,
+        "name": event.name,
+        "venue": event.venue,
+        "category": event.category,
+        "date_time": event.date_time.isoformat(),
+        "ticket_price": str(event.ticket_price),
+        "seats_available": event.seats_available,
+    }
+
+
 @api_view(['GET'])
-@permission_classes([AllowAny])
-def list_upcoming_events(request):
+def upcoming_events(request):
     events = Event.objects.filter(
         date_time__gt=timezone.now()
     ).order_by('date_time')
 
-    event_data = []
+    return Response([
+        event_to_dict(event) for event in events
+    ])
 
-    for event in events:
-        event_data.append({
-            "id": event.id,
-            "event_code": event.event_code,
-            "name": event.name,
-            "venue": event.venue,
-            "category": event.category,
-            "date_time": event.date_time.isoformat(),
-            "ticket_price": str(event.ticket_price),
-            "seats_available": event.seats_available,
-        })
 
-    return Response(event_data, status=status.HTTP_200_OK)
+@api_view(['GET'])
+def search_events(request):
+    events = Event.objects.filter(
+        date_time__gt=timezone.now()
+    )
+
+    name = request.query_params.get('name')
+    venue = request.query_params.get('venue')
+    category = request.query_params.get('category')
+    event_date = request.query_params.get('date')
+    min_price = request.query_params.get('min_price')
+    max_price = request.query_params.get('max_price')
+
+    if name:
+        events = events.filter(name__icontains=name)
+
+    if venue:
+        events = events.filter(venue__icontains=venue)
+
+    if category:
+        events = events.filter(category__icontains=category)
+
+    if event_date:
+        try:
+            date.fromisoformat(event_date)
+        except ValueError:
+            return Response(
+                {"error": "Please provide a valid date in YYYY-MM-DD format."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        events = events.filter(date_time__date=event_date)
+
+    if min_price:
+        try:
+            minimum = Decimal(min_price)
+            if not minimum.is_finite() or minimum < 0:
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            return Response(
+                {"error": "Minimum price must be a valid non-negative number."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        events = events.filter(ticket_price__gte=minimum)
+
+    if max_price:
+        try:
+            maximum = Decimal(max_price)
+            if not maximum.is_finite() or maximum < 0:
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            return Response(
+                {"error": "Maximum price must be a valid non-negative number."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        events = events.filter(ticket_price__lte=maximum)
+
+    if min_price and max_price and minimum > maximum:
+        return Response(
+            {"error": "Minimum price cannot be greater than maximum price."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    events = events.order_by('date_time')
+
+    return Response([
+        event_to_dict(event) for event in events
+    ])
 
 
 @api_view(['POST'])
