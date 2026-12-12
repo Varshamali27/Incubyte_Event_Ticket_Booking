@@ -9,13 +9,16 @@ from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
+
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Event, Booking
-from .serializers import RegisterSerializer
+from .serializers import RegisterSerializer, EventSerializer
 
+
+# ---------------- AUTHENTICATION ----------------
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -64,11 +67,13 @@ def login_user(request):
     return Response(
         {
             "refresh": str(refresh),
-            "access": str(refresh.access_token),
+            "access": str(refresh.access_token)
         },
         status=status.HTTP_200_OK
     )
 
+
+# ---------------- EVENT HELPER ----------------
 
 def event_to_dict(event):
     return {
@@ -79,20 +84,48 @@ def event_to_dict(event):
         "category": event.category,
         "date_time": event.date_time.isoformat(),
         "ticket_price": str(event.ticket_price),
-        "seats_available": event.seats_available,
+        "seats_available": event.seats_available
     }
 
 
-@api_view(['GET'])
-def upcoming_events(request):
-    events = Event.objects.filter(
-        date_time__gt=timezone.now()
-    ).order_by('date_time')
+# ---------------- EVENTS: GET AND CREATE ----------------
 
-    return Response([
-        event_to_dict(event) for event in events
-    ])
+@api_view(['GET', 'POST'])
+def events_collection(request):
 
+    if request.method == 'GET':
+        events = Event.objects.filter(
+            date_time__gt=timezone.now()
+        ).order_by('date_time')
+
+        return Response([
+            event_to_dict(event) for event in events
+        ])
+
+    # Only admins can create events.
+    if not request.user.is_staff:
+        return Response(
+            {"error": "Only admins can create events."},
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    serializer = EventSerializer(data=request.data)
+
+    if serializer.is_valid():
+        event = serializer.save()
+
+        return Response(
+            EventSerializer(event).data,
+            status=status.HTTP_201_CREATED
+        )
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
+    )
+
+
+# ---------------- SEARCH EVENTS ----------------
 
 @api_view(['GET'])
 def search_events(request):
@@ -173,6 +206,72 @@ def search_events(request):
     ])
 
 
+# ---------------- ADMIN: UPDATE AND DELETE EVENT ----------------
+
+@api_view(['PUT', 'DELETE'])
+@permission_classes([IsAdminUser])
+def manage_event(request, event_id):
+    event = get_object_or_404(Event, id=event_id)
+
+    if request.method == 'PUT':
+        serializer = EventSerializer(
+            event,
+            data=request.data
+        )
+
+        if serializer.is_valid():
+            updated_event = serializer.save()
+
+            return Response(
+                EventSerializer(updated_event).data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    event.delete()
+
+    return Response(
+        status=status.HTTP_204_NO_CONTENT
+    )
+
+
+# ---------------- ADMIN: ADD EVENT SEATS ----------------
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def add_event_seats(request, event_id):
+    seats = request.data.get('seats')
+
+    if isinstance(seats, bool) or not isinstance(seats, int) or seats < 1:
+        return Response(
+            {"error": "Seats must be a positive integer."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    with transaction.atomic():
+        event = get_object_or_404(
+            Event.objects.select_for_update(),
+            id=event_id
+        )
+
+        event.seats_available += seats
+        event.save(update_fields=['seats_available'])
+
+    return Response(
+        {
+            "message": "Seats added successfully.",
+            "seats_available": event.seats_available
+        },
+        status=status.HTTP_200_OK
+    )
+
+
+# ---------------- BOOK EVENT ----------------
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def book_event(request, event_id):
@@ -228,6 +327,35 @@ def book_event(request, event_id):
     )
 
 
+# ---------------- MY BOOKINGS ----------------
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def my_bookings(request):
+    bookings = Booking.objects.filter(
+        user=request.user
+    ).select_related('event').order_by('-booked_at')
+
+    data = []
+
+    for booking in bookings:
+        data.append({
+            "id": booking.id,
+            "event": booking.event.name,
+            "event_code": booking.event.event_code,
+            "venue": booking.event.venue,
+            "date_time": booking.event.date_time.isoformat(),
+            "tickets": booking.tickets,
+            "total_price": str(booking.total_price),
+            "booked_at": booking.booked_at.isoformat(),
+            "status": booking.status
+        })
+
+    return Response(data, status=status.HTTP_200_OK)
+
+
+# ---------------- CANCEL BOOKING ----------------
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def cancel_booking(request, booking_id):
@@ -275,28 +403,3 @@ def cancel_booking(request, booking_id):
         },
         status=status.HTTP_200_OK
     )
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def my_bookings(request):
-    bookings = Booking.objects.filter(
-        user=request.user
-    ).select_related('event').order_by('-booked_at')
-
-    data = []
-
-    for booking in bookings:
-        data.append({
-            "id": booking.id,
-            "event": booking.event.name,
-            "event_code": booking.event.event_code,
-            "venue": booking.event.venue,
-            "date_time": booking.event.date_time.isoformat(),
-            "tickets": booking.tickets,
-            "total_price": str(booking.total_price),
-            "booked_at": booking.booked_at.isoformat(),
-            "status": booking.status,
-        })
-
-    return Response(data, status=status.HTTP_200_OK)
