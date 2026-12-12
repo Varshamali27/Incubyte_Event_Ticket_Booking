@@ -2,16 +2,72 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from django.contrib.auth import authenticate
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Event, Booking
+from .serializers import RegisterSerializer
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def register_user(request):
+    serializer = RegisterSerializer(data=request.data)
+
+    if serializer.is_valid():
+        serializer.save()
+        return Response(
+            {"message": "User registered successfully."},
+            status=status.HTTP_201_CREATED
+        )
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
+    )
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def login_user(request):
+    username = request.data.get('username')
+    password = request.data.get('password')
+
+    if not username or not password:
+        return Response(
+            {"error": "Username and password are required."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    user = authenticate(
+        request,
+        username=username,
+        password=password
+    )
+
+    if user is None:
+        return Response(
+            {"error": "Invalid username or password."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    refresh = RefreshToken.for_user(user)
+
+    return Response(
+        {
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+        },
+        status=status.HTTP_200_OK
+    )
 
 
 def event_to_dict(event):
@@ -71,11 +127,16 @@ def search_events(request):
 
         events = events.filter(date_time__date=event_date)
 
+    minimum = None
+    maximum = None
+
     if min_price:
         try:
             minimum = Decimal(min_price)
+
             if not minimum.is_finite() or minimum < 0:
                 raise InvalidOperation
+
         except (InvalidOperation, ValueError):
             return Response(
                 {"error": "Minimum price must be a valid non-negative number."},
@@ -87,8 +148,10 @@ def search_events(request):
     if max_price:
         try:
             maximum = Decimal(max_price)
+
             if not maximum.is_finite() or maximum < 0:
                 raise InvalidOperation
+
         except (InvalidOperation, ValueError):
             return Response(
                 {"error": "Maximum price must be a valid non-negative number."},
@@ -97,7 +160,7 @@ def search_events(request):
 
         events = events.filter(ticket_price__lte=maximum)
 
-    if min_price and max_price and minimum > maximum:
+    if minimum is not None and maximum is not None and minimum > maximum:
         return Response(
             {"error": "Minimum price cannot be greater than maximum price."},
             status=status.HTTP_400_BAD_REQUEST

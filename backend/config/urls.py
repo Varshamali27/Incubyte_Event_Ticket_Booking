@@ -1,8 +1,11 @@
 
 from django.contrib import admin
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from ticketing.views import (
+    register_user,
+    login_user,
     upcoming_events,
     search_events,
     book_event,
@@ -12,6 +15,10 @@ from ticketing.views import (
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    path('api/auth/register', register_user, name='register'),
+    path('api/auth/login', login_user, name='login'),
+    path('api/auth/refresh', TokenRefreshView.as_view(), name='token_refresh'),
 
     path('api/events/search', search_events, name='search_events'),
     path('api/events', upcoming_events, name='upcoming_events'),
