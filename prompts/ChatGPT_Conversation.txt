@@ -1,0 +1,386 @@
+# Incubyte Event Ticket Booking System
+## Reconstructed ChatGPT Project Conversation
+
+**Candidate:** Varsha Mali  
+**GitHub Repository:** https://github.com/Varshamali27/Incubyte_Event_Ticket_Booking  
+**Assessment:** Incubyte Software Craftsperson Apprenticeship
+
+**Note:** This is a selected, reconstructed record of the relevant project discussions. It is not a complete verbatim ChatGPT data export. Assistant responses are summarized in places for readability.
+
+---
+
+## 1. Project Planning and Requirements
+
+**User:** I need to complete the Incubyte Software Craftsperson Apprenticeship assessment. Help me build an Event Ticket Booking System step by step. I am using Windows and VS Code. I want to understand the code and be able to explain it myself.
+
+**Assistant:** We will build the application incrementally using a test-driven development approach. We will first understand the requirements, write tests, observe failures, implement the functionality, and run the tests again.
+
+The planned features include:
+
+- User registration and login.
+- JWT authentication.
+- Viewing upcoming events.
+- Searching and filtering events.
+- Booking tickets.
+- Preventing bookings beyond available seats.
+- Cancelling bookings.
+- Restoring seats after cancellation.
+- Preventing users from cancelling other users' bookings.
+- Viewing a user's own bookings.
+- Admin event management.
+- Frontend integration.
+- Documentation and Git history.
+
+**User:** I want the project to look practical and not like a generic AI-generated project.
+
+**Assistant:** We should prioritize readable code, sensible functionality, clear naming, useful validation, and meaningful tests rather than unnecessary design complexity. The project should reflect decisions you understand and can explain.
+
+---
+
+## 2. Technology Stack and Project Setup
+
+**User:** I am working on Windows using VS Code. Guide me with exact commands.
+
+**Assistant:** The selected technology stack is:
+
+Backend:
+- Python
+- Django
+- Django REST Framework
+- Simple JWT
+- SQLite
+
+Frontend:
+- React
+- Vite
+- JavaScript
+- HTML and CSS
+
+Testing:
+- pytest
+- pytest-django
+- Django REST Framework APIClient
+
+We created the project structure with a Django backend and a React frontend.
+
+The backend contains:
+- `config/` for Django project configuration.
+- `ticketing/` for application models, views, URLs, serializers, and tests.
+- `manage.py`
+- `requirements.txt`
+- `pytest.ini`
+
+The frontend contains the React application and its components.
+
+**User:** I accidentally staged generated files such as `__pycache__` and `db.sqlite3`.
+
+**Assistant:** We added a root `.gitignore` to exclude generated files, virtual environments, local databases, environment files, test coverage output, and frontend dependencies. We removed the accidentally staged generated files from Git tracking before continuing.
+
+---
+
+## 3. Django Configuration
+
+**User:** I shared my Django settings.py for review.
+
+**Assistant:** We reviewed the Django configuration and updated it to support the required application features.
+
+The configuration includes:
+- Django REST Framework.
+- CORS headers.
+- The ticketing application.
+- JWT authentication.
+- SQLite database configuration.
+- CORS permission for the local React development server.
+
+We also changed the secret key configuration to use an environment variable with a local development fallback. The actual secret key was not included in the project documentation.
+
+**User:** I ran `python manage.py check`.
+
+**Assistant:** The Django system check completed without issues.
+
+---
+
+## 4. Event Model and Initial Tests
+
+**User:** I created an Event model with event code, name, venue, category, date and time, ticket price, and available seats.
+
+**Assistant:** The Event model covers the basic event information required by the application. The event code should be unique so that duplicate event identifiers cannot be created.
+
+**User:** I added tests for creating an event and checking that the event code is unique.
+
+**Assistant:** These tests establish the expected behavior of the Event model. We used pytest and Django's database testing support.
+
+The initial tests checked:
+- Event creation.
+- Correct event details.
+- Unique event codes.
+
+We followed the test-first approach rather than implementing everything before writing tests.
+
+---
+
+## 5. Booking and Cancellation Using TDD
+
+**User:** Help me write booking tests, including cases where users try to book more tickets than available.
+
+**Assistant:** We added tests for:
+- Successful ticket booking.
+- Rejecting a booking when the requested quantity exceeds available seats.
+- Rejecting zero-ticket bookings.
+- Cancelling a user's own booking.
+- Preventing cancellation of another user's booking.
+
+**User:** The cancellation tests initially returned 404.
+
+**Assistant:** This was the expected Red stage of TDD because the cancellation endpoint had not yet been implemented. We then implemented the cancellation API and added ownership validation.
+
+The cancellation logic was designed to:
+- Allow a user to cancel their own booking.
+- Reject cancellation of another user's booking.
+- Restore the event's available seats.
+- Prevent repeated cancellation.
+- Prevent cancellation after the event has started.
+
+**User:** After implementation, all five booking tests passed.
+
+**Assistant:** We then added further tests for repeated cancellation and cancellation after the event starts.
+
+The booking and cancellation test suite eventually passed all seven tests.
+
+**User:** I committed the tests and implementation separately.
+
+**Assistant:** We maintained separate Git commits for the test cases and the booking/cancellation implementation. We also included an AI co-author trailer in the relevant commits.
+
+---
+
+## 6. Upcoming Events API
+
+**User:** I want to implement the upcoming events API using TDD.
+
+**Assistant:** First, we wrote a test that expected the API to return upcoming events.
+
+The test initially failed with a 404 because the endpoint did not exist yet. We then implemented the endpoint and ran the test again.
+
+The event API supports retrieving upcoming events.
+
+We also verified the event creation and unique event code tests.
+
+---
+
+## 7. User Authentication and JWT
+
+**User:** I added authentication tests for registration and login.
+
+**Assistant:** The authentication tests covered:
+
+- User registration.
+- Password hashing.
+- Rejecting duplicate usernames.
+- Successful login with JWT tokens.
+- Rejecting incorrect passwords.
+
+**User:** Initially, the authentication tests failed because the endpoints returned 404. After adding the routes, some requests returned 401.
+
+**Assistant:** The 401 response occurred because the global REST Framework permission configuration required authentication for those POST requests.
+
+We added `AllowAny` permission to the registration and login views so that new users could register and log in without already being authenticated. Protected operations remained restricted.
+
+**User:** All five authentication tests passed, and the full suite passed 22 tests.
+
+**Assistant:** We committed the authentication implementation separately with the message:
+
+`feat: add user registration and JWT login`
+
+---
+
+## 8. My Bookings API
+
+**User:** I want users to see their own bookings through `/api/bookings/me`.
+
+**Assistant:** We first added tests for:
+
+1. A user can view their own bookings.
+2. A user cannot view another user's bookings.
+3. An unauthenticated user cannot view bookings.
+
+**User:** The new tests initially failed with 404 because the endpoint was not implemented.
+
+**Assistant:** We implemented the `my_bookings` view and added the URL route.
+
+The endpoint returns bookings belonging to the authenticated user. It does not expose other users' bookings.
+
+**User:** The booking test suite passed all 10 tests.
+
+**User:** I then ran the full backend test suite.
+
+**Assistant:** The full suite collected 25 tests and all 25 passed.
+
+The test coverage at that stage included authentication, event creation, booking, cancellation, and viewing personal bookings.
+
+The implementation and tests were committed separately.
+
+---
+
+## 9. Event Search and Filtering
+
+We added event search tests for:
+
+- Searching by event name.
+- Searching by venue.
+- Searching by category.
+- Searching by date.
+- Filtering by price range.
+- Combining multiple search filters.
+
+The search API was implemented and the tests were run again.
+
+The final test suite later included these search scenarios.
+
+---
+
+## 10. Admin Event Management and Application Features
+
+The project development continued with administrative event management and frontend functionality.
+
+The application includes the following planned and implemented capabilities:
+
+- Event listing.
+- Event searching and filtering.
+- User registration and login.
+- JWT-based authentication.
+- Ticket booking.
+- Booking cancellation.
+- My Bookings page.
+- Administrative event management.
+
+Administrative operations are restricted to authorized users.
+
+The frontend was built using React and Vite and connected to the Django REST API.
+
+---
+
+## 11. Frontend Development and Manual Verification
+
+The frontend includes:
+
+- Registration page.
+- Login page.
+- Events dashboard.
+- Event search.
+- Booking functionality.
+- My Bookings page.
+- Booking cancellation.
+- Administrative interface.
+
+We also prepared screenshots to demonstrate important application flows:
+
+1. Events dashboard.
+2. Search results.
+3. Successful booking.
+4. My Bookings page.
+
+The frontend was tested through the application workflow, including registration, login, event browsing, booking, and cancellation.
+
+---
+
+## 12. Testing and Quality Checks
+
+The backend tests were developed incrementally.
+
+The test suite covered:
+
+- User registration.
+- Password hashing.
+- Duplicate username validation.
+- JWT login.
+- Invalid login.
+- Event creation.
+- Unique event code validation.
+- Upcoming events.
+- Event search and filtering.
+- Successful booking.
+- Insufficient seat validation.
+- Zero-ticket validation.
+- Booking cancellation.
+- Booking ownership.
+- Repeated cancellation.
+- Cancellation after an event starts.
+- Viewing personal bookings.
+- Authentication requirements.
+
+The final backend test run recorded during project development reported:
+
+**36 tests passed.**
+
+Django system checks also completed without issues.
+
+---
+
+## 13. Git and Documentation
+
+We used Git throughout development instead of waiting until the end to commit the entire project.
+
+The commit history records separate stages such as:
+
+- Initial event and booking tests.
+- Booking cancellation tests.
+- Booking and cancellation implementation.
+- Upcoming events API tests.
+- Authentication tests.
+- Authentication implementation.
+- My Bookings API implementation.
+- My Bookings API tests.
+- README setup instruction updates.
+
+The README documents:
+- Project overview.
+- Technology stack.
+- Features.
+- Backend setup.
+- Frontend setup.
+- Running tests.
+- Screenshots.
+- AI assistance.
+
+The repository is public:
+
+https://github.com/Varshamali27/Incubyte_Event_Ticket_Booking
+
+---
+
+## 14. Use of AI Assistance
+
+ChatGPT was used as a development assistant during the assessment preparation.
+
+Its assistance included:
+- Breaking the requirements into manageable tasks.
+- Explaining Django and REST API concepts.
+- Helping formulate test cases.
+- Explaining test failures.
+- Reviewing implementation approaches.
+- Suggesting fixes for configuration and routing issues.
+- Explaining Git commands.
+- Helping organize project documentation.
+
+The code was developed and tested incrementally. AI suggestions were reviewed and applied as part of the development process.
+
+The candidate is responsible for understanding the implementation and explaining the design decisions.
+
+---
+
+## 15. Final Project Summary
+
+The Event Ticket Booking System is a full-stack application developed using Django REST Framework and React.
+
+It supports authenticated users, event discovery, event searching, ticket booking, cancellation, and personal booking history.
+
+The backend uses validation and ownership checks to protect booking operations and prevent invalid seat updates.
+
+The project was developed incrementally with tests, implementation, debugging, and Git commits.
+
+**GitHub Repository:**
+https://github.com/Varshamali27/Incubyte_Event_Ticket_Booking
+
+**Candidate:** Varsha Mali
+
+**End of selected project conversation record.**
