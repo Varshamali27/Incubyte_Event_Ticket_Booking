@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth import authenticate
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -102,7 +103,13 @@ def events_collection(request):
             event_to_dict(event) for event in events
         ])
 
-    # Only admins can create events.
+    # Only authenticated admins can create events.
+    if not request.user.is_authenticated:
+        return Response(
+            {"error": "Authentication credentials were not provided."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
     if not request.user.is_staff:
         return Response(
             {"error": "Only admins can create events."},
@@ -128,11 +135,24 @@ def events_collection(request):
 # ---------------- SEARCH EVENTS ----------------
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def search_events(request):
+
     events = Event.objects.filter(
         date_time__gt=timezone.now()
     )
 
+    # General search by event name, venue or category.
+    search = request.query_params.get('search')
+
+    if search:
+        events = events.filter(
+            Q(name__icontains=search) |
+            Q(venue__icontains=search) |
+            Q(category__icontains=search)
+        )
+
+    # Individual search filters.
     name = request.query_params.get('name')
     venue = request.query_params.get('venue')
     category = request.query_params.get('category')
@@ -154,7 +174,9 @@ def search_events(request):
             date.fromisoformat(event_date)
         except ValueError:
             return Response(
-                {"error": "Please provide a valid date in YYYY-MM-DD format."},
+                {
+                    "error": "Please provide a valid date in YYYY-MM-DD format."
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -172,7 +194,9 @@ def search_events(request):
 
         except (InvalidOperation, ValueError):
             return Response(
-                {"error": "Minimum price must be a valid non-negative number."},
+                {
+                    "error": "Minimum price must be a valid non-negative number."
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -187,7 +211,9 @@ def search_events(request):
 
         except (InvalidOperation, ValueError):
             return Response(
-                {"error": "Maximum price must be a valid non-negative number."},
+                {
+                    "error": "Maximum price must be a valid non-negative number."
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -195,7 +221,9 @@ def search_events(request):
 
     if minimum is not None and maximum is not None and minimum > maximum:
         return Response(
-            {"error": "Minimum price cannot be greater than maximum price."},
+            {
+                "error": "Minimum price cannot be greater than maximum price."
+            },
             status=status.HTTP_400_BAD_REQUEST
         )
 
@@ -211,6 +239,7 @@ def search_events(request):
 @api_view(['PUT', 'DELETE'])
 @permission_classes([IsAdminUser])
 def manage_event(request, event_id):
+
     event = get_object_or_404(Event, id=event_id)
 
     if request.method == 'PUT':
@@ -244,6 +273,7 @@ def manage_event(request, event_id):
 @api_view(['POST'])
 @permission_classes([IsAdminUser])
 def add_event_seats(request, event_id):
+
     seats = request.data.get('seats')
 
     if isinstance(seats, bool) or not isinstance(seats, int) or seats < 1:
@@ -275,6 +305,7 @@ def add_event_seats(request, event_id):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def book_event(request, event_id):
+
     tickets = request.data.get('tickets')
 
     if isinstance(tickets, bool) or not isinstance(tickets, int) or tickets < 1:
@@ -332,6 +363,7 @@ def book_event(request, event_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def my_bookings(request):
+
     bookings = Booking.objects.filter(
         user=request.user
     ).select_related('event').order_by('-booked_at')
@@ -359,6 +391,7 @@ def my_bookings(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def cancel_booking(request, booking_id):
+
     with transaction.atomic():
         booking = get_object_or_404(
             Booking.objects.select_for_update(),
@@ -367,13 +400,17 @@ def cancel_booking(request, booking_id):
 
         if booking.user_id != request.user.id:
             return Response(
-                {"error": "You cannot cancel another user's booking."},
+                {
+                    "error": "You cannot cancel another user's booking."
+                },
                 status=status.HTTP_403_FORBIDDEN
             )
 
         if booking.status == 'cancelled':
             return Response(
-                {"error": "This booking is already cancelled."},
+                {
+                    "error": "This booking is already cancelled."
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -384,7 +421,9 @@ def cancel_booking(request, booking_id):
 
         if event.date_time <= timezone.now():
             return Response(
-                {"error": "Cannot cancel after the event has started."},
+                {
+                    "error": "Cannot cancel after the event has started."
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
