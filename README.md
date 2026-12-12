@@ -1,73 +1,49 @@
-Event Ticket Booking System
+# Event Ticket Booking System
 
 A full-stack Event Ticket Booking System built as part of the Incubyte Software Craftsperson Apprenticeship assessment.
 
-Technologies Used
+## Technologies Used
 
-Backend
+### Backend
+- Python
+- Django
+- Django REST Framework
+- JWT Authentication
+- SQLite
 
-Python
+### Frontend
+- React
+- JavaScript
+- HTML
+- CSS
+- Vite
 
-Django
+## Features
 
-Django REST Framework
+### Authentication
+- User registration
+- User login using JWT authentication
+- Protected booking endpoints
 
-JWT Authentication
+### Event Management
+- Create, view, update and delete events (admin only)
+- Search events by name, venue and category
+- Filter events by date and ticket price
+- Add seats to existing events
+- Unique event codes
 
-SQLite
+### Ticket Booking
+- Book multiple tickets
+- Check available seats
+- Calculate total booking price
+- View personal booking history
+- Cancel bookings
+- Restore available seats after cancellation
+- Prevent booking after an event has started
 
-Frontend
+## Project Structure
 
-React
-
-JavaScript
-
-HTML
-
-CSS
-
-Vite
-
-Features
-
-Authentication
-
-User registration
-
-User login using JWT authentication
-
-Protected booking endpoints
-
-Event Management
-
-Create, view, update and delete events (admin only)
-
-Search events by name, venue and category
-
-Filter events by date and ticket price
-
-Add seats to existing events
-
-Unique event codes
-
-Ticket Booking
-
-Book multiple tickets
-
-Check available seats
-
-Calculate total booking price
-
-View personal booking history
-
-Cancel bookings
-
-Restore available seats after cancellation
-
-Prevent booking after an event has started
-
-Project Structure
-
+```text
 Incubyte_Event_Ticket_Booking/
 │
 ├── backend/
@@ -83,187 +59,141 @@ Incubyte_Event_Ticket_Booking/
 │   └── vite.config.js
 │
 ├── screenshots/
+├── prompts/
+│   └── ChatGPT_Conversation.txt
 ├── .gitignore
 └── README.md
+```
 
-Setup and Installation
+## Setup and Installation
 
-1. Clone the repository
+### 1. Clone the repository
 
+```bash
 git clone https://github.com/Varshamali27/Incubyte_Event_Ticket_Booking.git
 cd Incubyte_Event_Ticket_Booking
+```
 
-2. Backend Setup
+### 2. Backend Setup
 
 Open a terminal in the project root.
 
+```bash
 cd backend
 python -m venv .venv
+```
 
 Activate the virtual environment on Windows:
 
+```powershell
 .venv\Scripts\Activate.ps1
+```
 
 Install dependencies:
 
+```bash
 pip install -r requirements.txt
+```
 
 Apply database migrations:
 
+```bash
 python manage.py migrate
+```
 
 Create an administrator account:
 
+```bash
 python manage.py createsuperuser
+```
 
 Start the backend server:
 
+```bash
 python manage.py runserver
+```
 
 Backend URL: http://127.0.0.1:8000/
 
 Django Admin: http://127.0.0.1:8000/admin/
 
-3. Frontend Setup
+### 3. Frontend Setup
 
 Open another terminal in the project root.
 
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
 Frontend URL: http://localhost:5173/
 
-API Endpoints
+## API Endpoints
 
-Authentication
+### Authentication
 
-Method
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a user |
+| POST | `/api/auth/login` | Login and obtain JWT |
+| POST | `/api/auth/refresh` | Refresh JWT |
 
-Endpoint
+### Events
 
-Description
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/events` | View events |
+| POST | `/api/events` | Create event (admin) |
+| GET | `/api/events/search` | Search and filter events |
+| PUT | `/api/events/{id}` | Update event (admin) |
+| DELETE | `/api/events/{id}` | Delete event (admin) |
+| POST | `/api/events/{id}/add-seats` | Add seats (admin) |
 
-POST
+### Bookings
 
-/api/auth/register
-
-Register a user
-
-POST
-
-/api/auth/login
-
-Login and obtain JWT
-
-POST
-
-/api/auth/refresh
-
-Refresh JWT
-
-Events
-
-Method
-
-Endpoint
-
-Description
-
-GET
-
-/api/events
-
-View events
-
-POST
-
-/api/events
-
-Create event (admin)
-
-GET
-
-/api/events/search
-
-Search and filter events
-
-PUT
-
-/api/events/{id}
-
-Update event (admin)
-
-DELETE
-
-/api/events/{id}
-
-Delete event (admin)
-
-POST
-
-/api/events/{id}/add-seats
-
-Add seats (admin)
-
-Bookings
-
-Method
-
-Endpoint
-
-Description
-
-POST
-
-/api/events/{id}/book
-
-Book tickets
-
-GET
-
-/api/bookings/me
-
-View personal bookings
-
-POST
-
-/api/bookings/{id}/cancel
-
-Cancel a booking
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/events/{id}/book` | Book tickets |
+| GET | `/api/bookings/me` | View personal bookings |
+| POST | `/api/bookings/{id}/cancel` | Cancel a booking |
 
 Protected endpoints require a valid JWT access token.
 
-Running Tests
+## Running Tests
 
 From the backend directory:
 
+```bash
 python -m pytest
+```
 
 To check the Django project:
 
+```bash
 python manage.py check
+```
 
-Test Results
+## Test Results
 
-Latest test run: 36 tests passed.
+Latest recorded backend test run: **36 tests passed.**
 
-Screenshots
+## Screenshots
 
-Application screenshots are available in the screenshots/ directory.
+Application screenshots are available in the `screenshots/` directory.
 
-My AI Usage
+## My AI Usage
 
 I used ChatGPT as an AI assistance tool during development.
 
 AI assistance was used for understanding requirements, discussing application design, learning Django REST Framework and React concepts, debugging errors, reviewing implementation approaches, and improving project documentation.
 
-I reviewed and tested the implementation while developing the application. I take responsibility for understanding and explaining the code submitted as part of this assessment.
+I reviewed and tested the implementation while developing the application. I take responsibility for understanding and explaining the code submitted as part of the assessment.
 
-The complete AI conversation export has been requested and is pending. It will be added to the prompts/ directory when available. It is not included yet.
+A selected, reconstructed record of relevant ChatGPT project discussions is available in `prompts/ChatGPT_Conversation.txt`. It summarizes the development process and AI assistance used during the project. It is not a complete verbatim ChatGPT data export.
 
-Author
+## Author
 
-Varsha Mali
+**Varsha Mali**
 
 MCA Graduate | Python | Django | React | SQL
