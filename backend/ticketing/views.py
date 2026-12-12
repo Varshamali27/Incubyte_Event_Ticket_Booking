@@ -5,10 +5,34 @@ from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 
 from .models import Event, Booking
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def list_upcoming_events(request):
+    events = Event.objects.filter(
+        date_time__gt=timezone.now()
+    ).order_by('date_time')
+
+    event_data = []
+
+    for event in events:
+        event_data.append({
+            "id": event.id,
+            "event_code": event.event_code,
+            "name": event.name,
+            "venue": event.venue,
+            "category": event.category,
+            "date_time": event.date_time.isoformat(),
+            "ticket_price": str(event.ticket_price),
+            "seats_available": event.seats_available,
+        })
+
+    return Response(event_data, status=status.HTTP_200_OK)
 
 
 @api_view(['POST'])
@@ -16,7 +40,6 @@ from .models import Event, Booking
 def book_event(request, event_id):
     tickets = request.data.get('tickets')
 
-    # Validate ticket quantity.
     if isinstance(tickets, bool) or not isinstance(tickets, int) or tickets < 1:
         return Response(
             {"error": "Tickets must be a positive integer."},
@@ -29,14 +52,12 @@ def book_event(request, event_id):
             id=event_id
         )
 
-        # Check whether the event has already started.
         if event.date_time <= timezone.now():
             return Response(
                 {"error": "Cannot book a past or started event."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Check available seats.
         if tickets > event.seats_available:
             return Response(
                 {"error": "Not enough seats available."},
@@ -72,21 +93,18 @@ def book_event(request, event_id):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def cancel_booking(request, booking_id):
-
     with transaction.atomic():
         booking = get_object_or_404(
             Booking.objects.select_for_update(),
             id=booking_id
         )
 
-        # Only the booking owner can cancel.
         if booking.user_id != request.user.id:
             return Response(
                 {"error": "You cannot cancel another user's booking."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Prevent cancelling twice.
         if booking.status == 'cancelled':
             return Response(
                 {"error": "This booking is already cancelled."},
@@ -98,18 +116,15 @@ def cancel_booking(request, booking_id):
             id=booking.event_id
         )
 
-        # Cancellation is allowed only before the event starts.
         if event.date_time <= timezone.now():
             return Response(
                 {"error": "Cannot cancel after the event has started."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Restore the available seats.
         event.seats_available += booking.tickets
         event.save(update_fields=['seats_available'])
 
-        # Update booking status.
         booking.status = 'cancelled'
         booking.save(update_fields=['status'])
 
