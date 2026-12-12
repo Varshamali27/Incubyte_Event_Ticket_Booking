@@ -275,3 +275,28 @@ def cancel_booking(request, booking_id):
         },
         status=status.HTTP_200_OK
     )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def my_bookings(request):
+    bookings = Booking.objects.filter(
+        user=request.user
+    ).select_related('event').order_by('-booked_at')
+
+    data = []
+
+    for booking in bookings:
+        data.append({
+            "id": booking.id,
+            "event": booking.event.name,
+            "event_code": booking.event.event_code,
+            "venue": booking.event.venue,
+            "date_time": booking.event.date_time.isoformat(),
+            "tickets": booking.tickets,
+            "total_price": str(booking.total_price),
+            "booked_at": booking.booked_at.isoformat(),
+            "status": booking.status,
+        })
+
+    return Response(data, status=status.HTTP_200_OK)

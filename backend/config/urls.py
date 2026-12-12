@@ -10,6 +10,7 @@ from ticketing.views import (
     search_events,
     book_event,
     cancel_booking,
+    my_bookings,
 )
 
 
@@ -27,6 +28,12 @@ urlpatterns = [
         'api/events/<int:event_id>/book',
         book_event,
         name='book_event'
+    ),
+
+    path(
+        'api/bookings/me',
+        my_bookings,
+        name='my_bookings'
     ),
 
     path(
