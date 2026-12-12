@@ -274,3 +274,99 @@ def test_user_cannot_cancel_booking_after_event_starts():
     assert response.status_code == 400
     assert event.seats_available == 8
     assert booking.status == "confirmed"
+
+
+# My Bookings API tests
+
+@pytest.mark.django_db
+def test_user_can_view_own_bookings():
+    User = get_user_model()
+    user = User.objects.create_user(
+        username="mybookinguser",
+        password="testpassword123"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT009",
+        name="Python Workshop",
+        venue="Pune",
+        category="Technology",
+        date_time=timezone.now() + timedelta(days=10),
+        ticket_price=500,
+        seats_available=8,
+    )
+
+    booking = Booking.objects.create(
+        user=user,
+        event=event,
+        tickets=2,
+        total_price=1000,
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/bookings/me")
+
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["id"] == booking.id
+    assert response.data[0]["tickets"] == 2
+    assert response.data[0]["total_price"] == "1000.00"
+
+
+@pytest.mark.django_db
+def test_user_can_only_view_own_bookings():
+    User = get_user_model()
+
+    first_user = User.objects.create_user(
+        username="firstbookinguser",
+        password="testpassword123"
+    )
+
+    second_user = User.objects.create_user(
+        username="secondbookinguser",
+        password="testpassword123"
+    )
+
+    event = Event.objects.create(
+        event_code="EVT010",
+        name="Django Conference",
+        venue="Pune",
+        category="Technology",
+        date_time=timezone.now() + timedelta(days=10),
+        ticket_price=400,
+        seats_available=6,
+    )
+
+    first_booking = Booking.objects.create(
+        user=first_user,
+        event=event,
+        tickets=2,
+        total_price=800,
+    )
+
+    Booking.objects.create(
+        user=second_user,
+        event=event,
+        tickets=3,
+        total_price=1200,
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=first_user)
+
+    response = client.get("/api/bookings/me")
+
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["id"] == first_booking.id
+
+
+@pytest.mark.django_db
+def test_unauthenticated_user_cannot_view_bookings():
+    client = APIClient()
+
+    response = client.get("/api/bookings/me")
+
+    assert response.status_code == 401
