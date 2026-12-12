@@ -1,8 +1,4 @@
 
-"""
-Django settings for config project.
-"""
-
 import os
 from pathlib import Path
 
@@ -14,7 +10,6 @@ SECRET_KEY = os.environ.get(
 )
 
 DEBUG = True
-
 ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
@@ -82,11 +77,8 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = 'en-us'
-
 TIME_ZONE = 'UTC'
-
 USE_I18N = True
-
 USE_TZ = True
 
 STATIC_URL = 'static/'
